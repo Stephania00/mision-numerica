@@ -1,0 +1,9 @@
+{
+  "name": "mision-numerica",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Juego web estático de matemáticas para primaria (sin build step). package.json usado solo para el script de desarrollo local.",
+  "scripts": {
+    "dev": "npx --yes serve -l 5173 ."
+  }
+}

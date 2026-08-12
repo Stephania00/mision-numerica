@@ -33,3 +33,13 @@ create policy "public update students" on public.students for update using (true
 create policy "public read roster" on public.roster for select using (true);
 create policy "public insert roster" on public.roster for insert with check (true);
 create policy "public delete roster" on public.roster for delete using (true);
+
+-- Migración para el modo Globos Numéricos (idempotente: se puede re-ejecutar sin error)
+alter table public.students add column if not exists best_score_balloons int default 0;
+
+-- Nombre de pila calculado en la base: el leaderboard de Globos lo usa en vez
+-- de `name` completo, así el apellido nunca sale de Supabase hacia el
+-- navegador de otro niño (minimización de datos a nivel de consulta, no solo
+-- recorte visual en el cliente).
+alter table public.students add column if not exists first_name text
+  generated always as (split_part(trim(name), ' ', 1)) stored;

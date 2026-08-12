@@ -10,7 +10,7 @@
   @import url('https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Nunito:wght@400;600;700;800&display=swap');
   :root{
     --bg-deep:#150F3C; --bg-panel:#211956; --bg-panel-2:#2C2170;
-    --coral:#FF6B9D; --yellow:#FFD23F; --teal:#06D6A0; --red:#EF476F;
+    --coral:#FF6B9D; --yellow:#FFD23F; --teal:#06D6A0; --red:#EF476F; --purple:#9B6BFF;
     --text:#F4F1FA; --text-dim:#B9AEE0;
   }
   *{box-sizing:border-box;}
@@ -85,6 +85,27 @@
   .refresh-row{display:flex; justify-content:space-between; align-items:center; margin-top:18px;}
   .refresh-row .btn{width:auto; margin-top:0; padding:10px 18px; font-size:14px;}
   .config-warning{background:rgba(239,71,111,0.15); border:1px solid var(--red); padding:14px 16px; border-radius:12px; margin-top:16px; font-size:14px; font-weight:700; display:none;}
+  .balloon-field{display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:18px; min-height:220px; border-radius:20px; background:linear-gradient(180deg, rgba(255,255,255,0.02), transparent); border:1px solid rgba(255,255,255,0.08); margin-top:16px; padding:20px;}
+  /* Globos quietos (sin subir ni "escaparse"): a esta edad pensar bajo presión de tiempo
+     estorba el aprendizaje, así que el único movimiento es un vaivén decorativo suave. */
+  .balloon{position:relative; width:76px; height:92px; border-radius:50% 50% 50% 50% / 60% 60% 40% 40%; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:22px; cursor:pointer; color:#1B1130; user-select:none; animation: balloonBob 2.6s ease-in-out infinite;}
+  @keyframes balloonBob{ 0%,100%{transform:translateY(0);} 50%{transform:translateY(-8px);} }
+  .balloon.c1{background:linear-gradient(135deg, var(--coral), #FF8FB3);}
+  .balloon.c2{background:linear-gradient(135deg, var(--yellow), #FFE38F);}
+  .balloon.c3{background:linear-gradient(135deg, var(--teal), #3FE0BB);}
+  .balloon.c4{background:linear-gradient(135deg, var(--red), #FF7A93);}
+  .balloon.c5{background:linear-gradient(135deg, var(--purple), #C6A8FF);}
+  @keyframes balloonPop{ 0%{transform:scale(1);opacity:1;} 60%{transform:scale(1.4);opacity:1;} 100%{transform:scale(0.2);opacity:0;} }
+  .balloon.pop{ animation: balloonPop .35s ease forwards; pointer-events:none; }
+  @keyframes balloonShake{ 0%,100%{transform:translateX(0);} 25%{transform:translateX(-6px);} 75%{transform:translateX(6px);} }
+  .balloon.shake{ animation: balloonShake .25s ease; }
+  .lb-list{list-style:none; padding:0; margin:12px 0 0;}
+  .lb-row{display:flex; align-items:center; gap:10px; padding:8px 4px; border-bottom:1px solid rgba(255,255,255,0.08); font-weight:700;}
+  .lb-rank{color:var(--text-dim); width:22px;}
+  .lb-avatar{font-size:20px;}
+  .lb-name{flex:1;}
+  .lb-score{color:var(--yellow); font-family:'Baloo 2',cursive;}
+  .back-btn{width:auto; margin-top:0; margin-bottom:14px; padding:8px 14px; font-size:13px;}
 </style>
 </head>
 <body>
@@ -97,7 +118,7 @@
     <img class="badge" src="logo.jpeg" alt="Colegio">
     <div class="rocket">🚀</div>
     <h1>Misión Numérica</h1>
-    <p>¡Suma, resta, multiplica, divide y compara para llegar a las estrellas!</p>
+    <p>¡Suma, resta, multiplica y compara para llegar a las estrellas!</p>
   </div>
   <div class="config-warning" id="configWarning">
     ⚠️ Falta configurar Supabase en config.js (SUPABASE_URL y SUPABASE_ANON_KEY). Mientras tanto el juego funciona, pero la profesora no verá quién entró.
@@ -113,14 +134,15 @@
       <div class="op-chip" data-op="add">➕<small>Sumar</small></div>
       <div class="op-chip" data-op="sub">➖<small>Restar</small></div>
       <div class="op-chip" data-op="tables">✖️<small>Tablas</small></div>
-      <div class="op-chip" data-op="div">➗<small>Dividir</small></div>
       <div class="op-chip" data-op="compare">⚖️<small>Mayor/Menor</small></div>
+      <div class="op-chip" data-op="balloons">🎈<small>Globos</small></div>
     </div>
     <button class="btn" id="startBtn">¡Despegar! 🚀</button>
   </div>
 </div>
 
 <div class="screen" id="screen-game">
+  <button class="btn ghost back-btn" id="gameBackBtn">⬅ Cambiar juego</button>
   <div class="track-wrap">
     <div class="track">
       <div class="track-fill" id="trackFill"></div>
@@ -137,6 +159,42 @@
     <div class="answers" id="answersGrid"></div>
   </div>
   <div class="feedback" id="feedback"></div>
+</div>
+
+<div class="screen" id="screen-balloons">
+  <button class="btn ghost back-btn" id="balloonsBackBtn">⬅ Cambiar juego</button>
+  <div class="track-wrap">
+    <div class="track">
+      <div class="track-fill" id="balloonTrackFill"></div>
+      <div class="track-rocket" id="balloonTrackRocket">🎈</div>
+    </div>
+    <div class="hud">
+      <div>Pregunta <span class="big" id="balloonQIndex">1</span>/8</div>
+      <div>🔥 Racha: <span class="big" id="comboLabel">0</span></div>
+      <div>⭐ Puntos: <span class="big" id="balloonScoreLabel">0</span></div>
+    </div>
+  </div>
+  <div class="question-box">
+    <div class="op-label" id="balloonOpLabel">SUMA</div>
+    <div class="expr" id="balloonExprLabel">2 + 3 = ?</div>
+  </div>
+  <div class="balloon-field" id="balloonField"></div>
+  <div class="feedback" id="balloonFeedback"></div>
+</div>
+
+<div class="screen" id="screen-balloons-result">
+  <div class="card" style="text-align:center;">
+    <div class="result-emoji" id="balloonsResultEmoji">🎈</div>
+    <h2 id="balloonsResultTitle">¡Ronda completa!</h2>
+    <div class="result-score" id="balloonsResultScore">0 pts</div>
+    <div class="result-sub" id="balloonsResultSub"></div>
+  </div>
+  <div class="card">
+    <h3>🏆 Mejores puntajes</h3>
+    <ul class="lb-list" id="balloonsLeaderboard"></ul>
+  </div>
+  <button class="btn secondary" id="balloonsPlayAgainBtn">Jugar otra ronda 🎈</button>
+  <button class="btn ghost" id="balloonsBackHomeBtn">Volver al inicio</button>
 </div>
 
 <div class="screen" id="screen-result">
@@ -284,7 +342,7 @@ async function loadAllStudents(){
 // ---------- question generation ----------
 function generateQuestion(op){
   if(op==='mix'){
-    const ops = ['add','sub','tables','div','compare'];
+    const ops = ['add','sub','tables','compare'];
     op = ops[randInt(0,ops.length-1)];
   }
   let a,b,answer,label,expr,isCompare=false,options;
@@ -296,11 +354,8 @@ function generateQuestion(op){
     a = randInt(5,20); b = randInt(1,a);
     answer = a-b; label='RESTA'; expr = a+' − '+b;
   } else if(op==='tables'){
-    a = randInt(1,12); b = randInt(1,12);
+    a = randInt(1,9); b = randInt(1,9);
     answer = a*b; label='TABLA DE MULTIPLICAR'; expr = a+' × '+b;
-  } else if(op==='div'){
-    b = randInt(1,10); answer = randInt(1,10); a = b*answer;
-    label='DIVISIÓN'; expr = a+' ÷ '+b;
   } else if(op==='compare'){
     let x = randInt(1,100), y = randInt(1,100);
     while(y===x) y = randInt(1,100);
@@ -390,11 +445,16 @@ async function finishRound(){
 document.getElementById('startBtn').onclick = async ()=>{
   const val = document.getElementById('nameInput').value.trim();
   if(!val){ document.getElementById('nameInput').style.borderColor = 'var(--red)'; return; }
+  if(selectedOp === 'balloons' && window.Balloons) window.Balloons.primeAudio();
   studentName = val;
   await registerStudent(studentName, selectedAvatar);
-  qIndex = 0; score = 0;
-  showScreen('screen-game');
-  renderQuestion();
+  if(selectedOp === 'balloons'){
+    window.Balloons.startRound();
+  } else {
+    qIndex = 0; score = 0;
+    showScreen('screen-game');
+    renderQuestion();
+  }
 };
 document.getElementById('playAgainBtn').onclick = ()=>{
   qIndex=0; score=0; showScreen('screen-game'); renderQuestion();
@@ -402,6 +462,7 @@ document.getElementById('playAgainBtn').onclick = ()=>{
 document.getElementById('backHomeBtn').onclick = ()=>{
   document.getElementById('nameInput').value=''; showScreen('screen-login');
 };
+document.getElementById('gameBackBtn').onclick = ()=>{ showScreen('screen-login'); };
 
 document.getElementById('teacherToggleBtn').onclick = ()=>{ showScreen('screen-teacher'); loadTeacherData(); };
 document.getElementById('teacherBackBtn').onclick = ()=>{ showScreen('screen-login'); };
@@ -456,5 +517,6 @@ async function loadTeacherData(){
   });
 }
 </script>
+<script src="balloons.js"></script>
 </body>
 </html>

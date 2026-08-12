@@ -39,3 +39,9 @@ Framework preset: **Other** (no necesita build, es estático).
   solo permiten leer/escribir nombres y puntajes, nada sensible.
 - Para editar rangos de dificultad o modos de juego, todo está en `index.html`
   dentro de la función `generateQuestion`.
+- Para probar localmente antes de desplegar: `npm run dev` (levanta un servidor
+  estático en http://localhost:5173 usando `npx serve`, sin instalar nada en el
+  proyecto). Alternativa sin Node: `python -m http.server 5173`.
+- Modo 🎈 Globos Numéricos: si ya tenías Supabase configurado antes de este modo,
+  vuelve a correr `setup.sql` completo en el SQL Editor (es seguro re-ejecutarlo,
+  usa `if not exists`) para agregar la columna `best_score_balloons`.
