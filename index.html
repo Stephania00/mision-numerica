@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Misión Numérica</title>
+<link rel="icon" type="image/jpeg" href="logo.jpeg">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
 <style>
@@ -75,7 +76,8 @@
   .result-emoji{font-size:64px; text-align:center;}
   .result-score{text-align:center; font-family:'Baloo 2',cursive; font-size:48px; color:var(--yellow);}
   .result-sub{text-align:center; color:var(--text-dim); font-weight:700;}
-  table{width:100%; border-collapse:collapse; margin-top:12px;}
+  .table-scroll{overflow-x:auto; -webkit-overflow-scrolling:touch; margin-top:12px;}
+  table{width:100%; min-width:480px; border-collapse:collapse;}
   th,td{text-align:left; padding:10px 8px; border-bottom:1px solid rgba(255,255,255,0.08); font-size:14px;}
   th{color:var(--text-dim); font-size:12px; text-transform:uppercase; letter-spacing:.5px;}
   .status-pill{padding:4px 10px; border-radius:999px; font-weight:800; font-size:12px; display:inline-block;}
@@ -224,10 +226,12 @@
       <h3>Estado de entrada</h3>
       <button class="btn ghost" id="refreshBtn">🔄 Actualizar</button>
     </div>
-    <table id="statusTable">
-      <thead><tr><th>Estudiante</th><th>Estado</th><th>Última puntuación</th><th>Mejor puntuación</th></tr></thead>
-      <tbody id="statusBody"></tbody>
-    </table>
+    <div class="table-scroll">
+      <table id="statusTable">
+        <thead><tr><th>Estudiante</th><th>Estado</th><th>Última puntuación</th><th>Mejor puntuación</th></tr></thead>
+        <tbody id="statusBody"></tbody>
+      </table>
+    </div>
   </div>
   <button class="btn ghost" id="teacherBackBtn">Volver al juego</button>
 </div>
@@ -388,6 +392,7 @@ function renderQuestion(){
   const pct = (qIndex/TOTAL_Q)*100;
   document.getElementById('trackFill').style.width = pct+'%';
   document.getElementById('trackRocket').style.left = pct+'%';
+  document.getElementById('trackRocket').textContent = selectedAvatar; // la nave elegida ahora sí se ve durante el juego
   document.getElementById('feedback').textContent = '';
 
   const grid = document.getElementById('answersGrid');
@@ -460,7 +465,9 @@ document.getElementById('playAgainBtn').onclick = ()=>{
   qIndex=0; score=0; showScreen('screen-game'); renderQuestion();
 };
 document.getElementById('backHomeBtn').onclick = ()=>{
-  document.getElementById('nameInput').value=''; showScreen('screen-login');
+  // El nombre queda escrito: si el mismo niño va a jugar otra ronda u otro
+  // modo no debería tener que volver a escribirlo cada vez.
+  showScreen('screen-login');
 };
 document.getElementById('gameBackBtn').onclick = ()=>{ showScreen('screen-login'); };
 
@@ -507,12 +514,32 @@ async function loadTeacherData(){
     const entered = !!r.data;
     const avatar = r.data ? (r.data.avatar||'🚀') : '';
     const tr = document.createElement('tr');
-    tr.innerHTML = `
-      <td>${avatar} ${r.name}${r.extra?' <span style="color:var(--text-dim);font-size:11px;">(no en lista)</span>':''}</td>
-      <td><span class="status-pill ${entered?'status-in':'status-out'}">${entered?'Entró ✅':'No ha entrado'}</span></td>
-      <td>${entered ? (r.data.last_score ?? '-')+'/'+TOTAL_Q : '-'}</td>
-      <td>${entered ? (r.data.best_score ?? '-')+'/'+TOTAL_Q : '-'}</td>
-    `;
+
+    // El nombre viene de lo que escribió un niño (o la profesora en el roster):
+    // nunca por innerHTML, para que no se pueda inyectar HTML/JS ejecutable.
+    const nameTd = document.createElement('td');
+    nameTd.textContent = (avatar ? avatar+' ' : '') + r.name;
+    if(r.extra){
+      const note = document.createElement('span');
+      note.style.color = 'var(--text-dim)';
+      note.style.fontSize = '11px';
+      note.textContent = ' (no en lista)';
+      nameTd.appendChild(note);
+    }
+
+    const statusTd = document.createElement('td');
+    const pill = document.createElement('span');
+    pill.className = 'status-pill ' + (entered?'status-in':'status-out');
+    pill.textContent = entered ? 'Entró ✅' : 'No ha entrado';
+    statusTd.appendChild(pill);
+
+    const lastTd = document.createElement('td');
+    lastTd.textContent = entered ? (r.data.last_score ?? '-')+'/'+TOTAL_Q : '-';
+
+    const bestTd = document.createElement('td');
+    bestTd.textContent = entered ? (r.data.best_score ?? '-')+'/'+TOTAL_Q : '-';
+
+    tr.append(nameTd, statusTd, lastTd, bestTd);
     tbody.appendChild(tr);
   });
 }
